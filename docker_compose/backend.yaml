@@ -1,21 +1,17 @@
+name: waypay
+
 services:
   backend:
     build:
-      context: ../apps/backend/api
+      context: ../apps/backend
       dockerfile: Dockerfile
     container_name: backend
     restart: unless-stopped
     command: uvicorn --factory main:create_app --reload --host 0.0.0.0 --port 8000
     env_file:
-      - ../.env
+      - path: ../.env
+        required: false
     ports:
-      - "${BACKEND_PORT}:8000"
+      - "${BACKEND_PORT:-8000}:8000"
     volumes:
-      - ../apps/backend/api:/app
-    networks:
-      - waypay_net
-
-
-networks:
-  waypay_net:
-    driver: bridge
+      - ../apps/backend:/app

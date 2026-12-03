@@ -53,3 +53,4 @@ vite.config.*.timestamp-*
 
 # Cloudflare
 .cloudflare/
+/apps/services/api/venv/

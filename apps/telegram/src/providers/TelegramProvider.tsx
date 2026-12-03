@@ -14,6 +14,8 @@ import {
   viewport,
 } from "@tma.js/sdk";
 
+import { authenticateTelegram } from "../services/api";
+
 interface TelegramUser {
   id: number;
   first_name: string;
@@ -28,6 +30,8 @@ interface TelegramContextType {
   user: TelegramUser | null;
   initDataRaw: string | null;
   isReady: boolean;
+  isAuthenticated: boolean;
+  authError: string | null;
 }
 
 const TelegramContext = createContext<TelegramContextType>({
@@ -35,6 +39,8 @@ const TelegramContext = createContext<TelegramContextType>({
   user: null,
   initDataRaw: null,
   isReady: false,
+  isAuthenticated: false,
+  authError: null,
 });
 
 export function TelegramProvider({
@@ -50,6 +56,8 @@ export function TelegramProvider({
       user: null,
       initDataRaw: null,
       isReady: false,
+      isAuthenticated: false,
+      authError: null,
     });
 
   useEffect(() => {
@@ -73,7 +81,7 @@ export function TelegramProvider({
       // Разворачиваем приложение
       viewport.expand();
 
-      // Получаем параметры viewport
+      // Инициализируем viewport
       viewport.mount().catch((error) => {
         console.warn("Viewport initialization:", error);
       });
@@ -92,7 +100,45 @@ export function TelegramProvider({
           : null,
         initDataRaw: rawData ?? null,
         isReady: true,
+        isAuthenticated: false,
+        authError: null,
       });
+
+      // Проверяем подлинность пользователя на Backend
+      if (rawData) {
+        authenticateTelegram(rawData)
+          .then((response) => {
+            if (!response.authenticated) {
+              throw new Error("Telegram authentication rejected");
+            }
+
+            setTelegramState((prev) => ({
+              ...prev,
+              isAuthenticated: true,
+              authError: null,
+            }));
+          })
+          .catch((error: unknown) => {
+            console.error(
+              "Telegram authentication failed:",
+              error
+            );
+
+            setTelegramState((prev) => ({
+              ...prev,
+              isAuthenticated: false,
+              authError:
+                error instanceof Error
+                  ? error.message
+                  : "Authentication failed",
+            }));
+          });
+      } else {
+        setTelegramState((prev) => ({
+          ...prev,
+          authError: "Telegram initData is missing",
+        }));
+      }
     } catch (error) {
       // Приложение открыто вне Telegram
       console.info("WayPay is running in browser mode.");
@@ -102,6 +148,8 @@ export function TelegramProvider({
         user: null,
         initDataRaw: null,
         isReady: true,
+        isAuthenticated: false,
+        authError: null,
       });
     }
   }, []);

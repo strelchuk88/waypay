@@ -1,33 +1,12 @@
-import os
+import hashlib
+import hmac
 import json
 import time
-import hmac
-import hashlib
-
 from urllib.parse import parse_qsl
 
-from dotenv import load_dotenv
-from fastapi import FastAPI, Header, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi import HTTPException
 
-load_dotenv()
-
-BOT_TOKEN = os.getenv("BOT_TOKEN")
-MAX_AUTH_AGE = 3600  # 1 час
-
-app = FastAPI(
-    title="WayPay API",
-    description="Backend for WayPay Travel Payment Assistant",
-    version="0.1.0",
-)
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],  # Только для разработки
-    allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+from config import BOT_TOKEN, MAX_AUTH_AGE
 
 
 def verify_telegram_init_data(init_data: str) -> dict:
@@ -85,41 +64,3 @@ def verify_telegram_init_data(init_data: str) -> dict:
             status_code=401,
             detail="Invalid Telegram authentication data",
         )
-
-
-@app.get("/")
-async def root():
-    return {
-        "app": "WayPay",
-        "status": "running",
-        "version": "0.1.0",
-    }
-
-
-@app.get("/health")
-async def health():
-    return {"status": "ok"}
-
-
-@app.post("/auth/telegram")
-async def telegram_auth(
-    authorization: str = Header(default="", alias="Authorization"),
-):
-    if not authorization.startswith("tma "):
-        raise HTTPException(
-            status_code=401,
-            detail="Missing Telegram authorization",
-        )
-
-    init_data = authorization[4:]
-    user = verify_telegram_init_data(init_data)
-
-    return {
-        "authenticated": True,
-        "user": {
-            "id": user.get("id"),
-            "first_name": user.get("first_name"),
-            "last_name": user.get("last_name"),
-            "username": user.get("username"),
-        },
-    }

@@ -3,7 +3,7 @@ name: waypay
 services:
   backend:
     build:
-      context: ../apps/backend
+      context: ../app
       dockerfile: Dockerfile
     container_name: backend
     restart: unless-stopped
@@ -14,4 +14,10 @@ services:
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     volumes:
-      - ../apps/backend:/app
+      - ../app:/app
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0) if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).status == 200 else sys.exit(1)"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s

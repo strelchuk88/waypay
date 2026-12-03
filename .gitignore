@@ -53,7 +53,7 @@ vite.config.*.timestamp-*
 
 # Cloudflare
 .cloudflare/
-/apps/backend/api/venv/
+/app/venv/
 
 # Python
 __pycache__/
